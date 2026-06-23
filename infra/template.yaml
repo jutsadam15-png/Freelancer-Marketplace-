@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Freelancer Marketplace Backend API Python
+
+Resources:
+  # DynamoDB Table define karna zaroori hai taake local sam isay pehchan sake
+  JobsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: {Name: JobId, Type: String}
+
+  CreateJobFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: create_job.lambda_handler
+      Runtime: python3.9
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref JobsTable} # Permission di
+      Events:
+        CreateJobApi:
+          Type: Api
+          Properties:
+            Path: /jobs
+            Method: post
+
+  GetJobsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: get_jobs.lambda_handler
+      Runtime: python3.9
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref JobsTable} # Permission di
+      Events:
+        GetJobsApi:
+          Type: Api
+          Properties:
+            Path: /jobs
+            Method: get

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freelance Market (Escrow)</title>
+    <!-- Simple Bootstrap for Quick and Beautiful UI -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">🚀 Freelancer Marketplace (AWS Cloud Native)</a>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row">
+            <!-- Left Side: Client Flow (Post a Job) -->
+            <div class="col-md-5 mb-4">
+                <div class="card shadow-sm p-4">
+                    <h4 class="text-primary mb-3">💼 Client Area (Post a Job)</h4>
+                    <form id="jobForm">
+                        <div class="mb-3">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" id="jobTitle" class="form-control" placeholder="e.g., Build a Website" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Budget ($)</label>
+                            <input type="number" id="jobBudget" class="form-control" placeholder="e.g., 500" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Post Job & Lock Escrow</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Side: Freelancer Flow (Available Jobs & Upload) -->
+            <div class="col-md-7">
+                <div class="card shadow-sm p-4">
+                    <h4 class="text-success mb-3">🛠️ Freelancer Area (Available Jobs)</h4>
+                    <div id="jobsList">
+                        <!-- Sample Job (Later loaded from AWS DynamoDB) -->
+                        <div class="border rounded p-3 mb-3 bg-white">
+                            <h5>Website Development</h5>
+                            <p class="text-muted mb-2">Budget: <strong>$500</strong></p>
+                            
+                            <!-- Upload Work Flow -->
+                            <div class="input-group input-group-sm">
+                                <input type="file" id="fileInput" class="form-control">
+                                <button class="btn btn-success" onclick="uploadWork()">Submit Work</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+ <script>
+  // Hamare Backend local routing ka URL
+  const API_URL = "https://a4e7e62a9c58ce.lhr.life/jobs";
+  // 1. Client Area: Job Post Karne Ki Logic
+  document.getElementById('jobForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const title = document.getElementById('jobTitle').value;
+      const budget = document.getElementById('jobBudget').value;
+
+      // Loading show karne ke liye button change karte hain
+      const submitBtn = e.target.querySelector('button');
+      submitBtn.innerText = "Posting Job & Locking Escrow...";
+      submitBtn.disabled = true;
+
+      // API call backend ko data bhejne ke liye
+      fetch(API_URL, {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ title: title, budget: budget })
+      })
+      .then(response => response.json())
+      .then(data => {
+          if(data.error) {
+              alert("Error: " + data.error);
+          } else {
+              alert("🎉 Success! Job Posted & Budget Locked in Escrow Account!");
+              document.getElementById('jobForm').reset();
+              loadJobs(); // Dashboard refresh karne ke liye
+          }
+      })
+      .catch(err => {
+          console.error("Fetch Error:", err);
+          alert("Backend se connection nahi ho saka. Make sure SAM local is running!");
+      })
+      .finally(() => {
+          submitBtn.innerText = "Post Job & Lock Escrow";
+          submitBtn.disabled = false;
+      });
+  });
+
+  // 2. Freelancer Area: Jobs Automatically Fetch Karne Ki Logic
+  function loadJobs() {
+      const jobsList = document.getElementById('jobsList') || document.querySelector('.Freelancer-Area-selector-or-box'); 
+      // Note: Agar aapke HTML mein jobs container ki id 'jobsList' nahi hai toh niche wale layout ke mutabiq items append honge
+      
+      fetch(API_URL)
+      .then(response => response.json())
+      .then(jobs => {
+          // Freelancer section ka data refresh karna
+          const freelancerContainer = document.querySelector('.card-body.bg-white'); // Available Jobs box
+          if (freelancerContainer) {
+              if(jobs.length === 0) {
+                  freelancerContainer.innerHTML = `<p class="text-muted">No active jobs available at the moment.</p>`;
+                  return;
+              }
+              
+              let htmlContent = '';
+              jobs.forEach(job => {
+                  htmlContent += `
+                      <div class="border rounded p-3 mb-3 bg-light shadow-sm">
+                          <h4>${job.Title}</h4>
+                          <p class="mb-2"><strong>Budget:</strong> $${job.Budget}</p>
+                          <span class="badge bg-warning text-dark mb-3">${job.Status || 'Escrow Locked'}</span>
+                          <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" id="file-${job.JobId}">
+                              <button class="btn btn-success" type="button" onclick="uploadWork('${job.JobId}')">Submit Work</button>
+                          </div>
+                      </div>
+                  `;
+              });
+              freelancerContainer.innerHTML = htmlContent;
+          }
+      })
+      .catch(err => console.error("Error loading jobs:", err));
+  }
+
+  // 3. Document Load Hote Hi Jobs Dikhayein
+  document.addEventListener("DOMContentLoaded", loadJobs);
+
+  // 4. Submit Work Placeholder Function
+  function uploadWork(jobId) {
+      alert('File upload process safely uses AWS S3 Pre-signed URL for Job ID: ' + jobId);
+  }
+</script>
+</body>
+</html>
